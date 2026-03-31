@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>호텔 비교 검색 | Agoda vs Trip.com</title>
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%);
+      color: #fff;
+      padding: 2rem 1rem 2.5rem;
+      text-align: center;
+    }
+    header h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.5px; }
+    header p  { margin-top: .4rem; font-size: .95rem; opacity: .85; }
+
+    /* ── Search Box ─────────────────────────────────────────────────────── */
+    .search-wrap {
+      display: flex;
+      justify-content: center;
+      margin: -1.4rem 1rem 0;
+      gap: .6rem;
+    }
+    .search-wrap input {
+      flex: 1;
+      max-width: 520px;
+      padding: .85rem 1.2rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.15);
+      outline: none;
+    }
+    .search-wrap input:focus { box-shadow: 0 4px 14px rgba(43,108,176,.35); }
+    .search-wrap button {
+      padding: .85rem 1.6rem;
+      font-size: 1rem;
+      font-weight: 600;
+      background: #ed8936;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,.15);
+      transition: background .2s, transform .1s;
+      white-space: nowrap;
+    }
+    .search-wrap button:hover  { background: #dd6b20; }
+    .search-wrap button:active { transform: scale(.97); }
+
+    /* ── Main Container ─────────────────────────────────────────────────── */
+    main { max-width: 1280px; margin: 2.2rem auto; padding: 0 1rem 3rem; }
+
+    /* ── Status Messages ────────────────────────────────────────────────── */
+    #status {
+      text-align: center;
+      padding: 2rem;
+      font-size: 1.05rem;
+      color: #4a5568;
+      display: none;
+    }
+    .spinner {
+      display: inline-block;
+      width: 32px; height: 32px;
+      border: 4px solid #e2e8f0;
+      border-top-color: #2b6cb0;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: .6rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results Grid ───────────────────────────────────────────────────── */
+    #results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.4rem;
+    }
+    @media (max-width: 720px) {
+      #results { grid-template-columns: 1fr; }
+    }
+
+    /* ── Site Column ────────────────────────────────────────────────────── */
+    .site-col { display: flex; flex-direction: column; gap: .9rem; }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      background: #fff;
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    }
+    .site-header .logo-badge {
+      width: 38px; height: 38px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: .85rem; color: #fff;
+      flex-shrink: 0;
+    }
+    .agoda-badge  { background: #e8192c; }
+    .tripcom-badge{ background: #0070cc; }
+    .site-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .site-header .meta {
+      margin-left: auto;
+      font-size: .8rem;
+      color: #718096;
+    }
+    .site-header a.view-all {
+      margin-left: auto;
+      font-size: .82rem;
+      color: #2b6cb0;
+      text-decoration: none;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .site-header a.view-all:hover { text-decoration: underline; }
+
+    /* ── Error Banner ───────────────────────────────────────────────────── */
+    .error-banner {
+      background: #fff5f5;
+      border-left: 4px solid #fc8181;
+      border-radius: 8px;
+      padding: .9rem 1.1rem;
+      font-size: .88rem;
+      color: #c53030;
+    }
+
+    /* ── Hotel Card ─────────────────────────────────────────────────────── */
+    .hotel-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+      overflow: hidden;
+      display: flex;
+      gap: 0;
+      transition: box-shadow .2s, transform .2s;
+    }
+    .hotel-card:hover {
+      box-shadow: 0 6px 20px rgba(0,0,0,.12);
+      transform: translateY(-2px);
+    }
+
+    .card-img {
+      width: 110px;
+      flex-shrink: 0;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-img .no-img {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      color: #a0aec0;
+      min-height: 90px;
+    }
+
+    .card-body {
+      flex: 1;
+      padding: .85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: .3rem;
+    }
+    .card-name {
+      font-weight: 700;
+      font-size: .97rem;
+      line-height: 1.35;
+      color: #1a202c;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+    .rating-pill {
+      background: #2b6cb0;
+      color: #fff;
+      border-radius: 6px;
+      padding: .15rem .45rem;
+      font-size: .78rem;
+      font-weight: 700;
+    }
+    .review-count { font-size: .78rem; color: #718096; }
+
+    .card-price {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e53e3e;
+      margin-top: auto;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-top: .3rem;
+    }
+    .btn-deal {
+      display: inline-block;
+      padding: .35rem .85rem;
+      background: #ed8936;
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 600;
+      border-radius: 7px;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .btn-deal:hover { background: #dd6b20; }
+
+    /* ── Empty State ────────────────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: #a0aec0;
+      font-size: .95rem;
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: .5rem; }
+
+    /* ── Initial Placeholder ────────────────────────────────────────────── */
+    #placeholder {
+      text-align: center;
+      padding: 4rem 1rem;
+      color: #a0aec0;
+    }
+    #placeholder .big-icon { font-size: 4rem; margin-bottom: 1rem; }
+    #placeholder p { font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>호텔 비교 검색</h1>
+  <p>Agoda &amp; Trip.com 실시간 호텔 정보를 한눈에</p>
+</header>
+
+<div class="search-wrap">
+  <input
+    id="queryInput"
+    type="text"
+    placeholder="도시 또는 지역을 입력하세요 (예: Bangkok, 도쿄, Paris)"
+    autocomplete="off"
+  />
+  <button id="searchBtn" onclick="doSearch()">검색</button>
+</div>
+
+<main>
+  <!-- Loading / Error -->
+  <div id="status"></div>
+
+  <!-- Initial hint -->
+  <div id="placeholder">
+    <div class="big-icon">🏨</div>
+    <p>검색창에 도시명을 입력하고 검색 버튼을 눌러주세요.</p>
+  </div>
+
+  <!-- Results -->
+  <div id="results" style="display:none;"></div>
+</main>
+
+<script>
+  const input   = document.getElementById('queryInput');
+  const status  = document.getElementById('status');
+  const results = document.getElementById('results');
+  const placeholder = document.getElementById('placeholder');
+
+  // Allow pressing Enter to search
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+  function doSearch() {
+    const query = input.value.trim();
+    if (!query) { input.focus(); return; }
+
+    placeholder.style.display = 'none';
+    results.style.display = 'none';
+    results.innerHTML = '';
+
+    status.style.display = 'block';
+    status.innerHTML = `<span class="spinner"></span> <strong>${esc(query)}</strong> 호텔 정보를 불러오는 중...`;
+
+    document.getElementById('searchBtn').disabled = true;
+
+    fetch(`/api/search?query=${encodeURIComponent(query)}`)
+      .then(r => r.json())
+      .then(data => renderResults(data, query))
+      .catch(err => {
+        status.innerHTML = `<span style="color:#e53e3e">오류가 발생했습니다: ${esc(err.message)}</span>`;
+      })
+      .finally(() => {
+        document.getElementById('searchBtn').disabled = false;
+      });
+  }
+
+  function renderResults(data, query) {
+    status.style.display = 'none';
+    results.style.display = 'grid';
+
+    results.innerHTML = [
+      buildColumn('agoda',  data.agoda,  query),
+      buildColumn('tripcom', data.tripcom, query),
+    ].join('');
+  }
+
+  function buildColumn(site, info, query) {
+    const isAgoda = site === 'agoda';
+    const label   = isAgoda ? 'Agoda' : 'Trip.com';
+    const badge   = isAgoda ? 'agoda-badge' : 'tripcom-badge';
+    const abbr    = isAgoda ? 'AG' : 'TR';
+    const hotels  = (info && info.hotels) || [];
+    const error   = info && info.error;
+    const srcUrl  = (info && info.source_url) || '#';
+    const count   = hotels.length;
+
+    let inner = '';
+
+    if (error && count === 0) {
+      inner = `<div class="error-banner">⚠️ ${esc(error)}</div>`;
+    } else if (count === 0) {
+      inner = `<div class="empty-state"><div class="icon">🔍</div><p>검색 결과가 없습니다.</p></div>`;
+    } else {
+      inner = hotels.map(h => hotelCard(h)).join('');
+    }
+
+    return `
+      <div class="site-col">
+        <div class="site-header">
+          <div class="logo-badge ${badge}">${abbr}</div>
+          <h2>${label}</h2>
+          ${count > 0
+            ? `<span class="meta">${count}개 결과</span>
+               <a class="view-all" href="${esc(srcUrl)}" target="_blank" rel="noopener">전체 보기 →</a>`
+            : `<a class="view-all" href="${esc(srcUrl)}" target="_blank" rel="noopener">사이트 방문 →</a>`
+          }
+        </div>
+        ${inner}
+      </div>`;
+  }
+
+  function hotelCard(h) {
+    const imgHtml = h.image
+      ? `<img src="${esc(h.image)}" alt="${esc(h.name)}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'no-img\\'>🏨</div>'" />`
+      : `<div class="no-img">🏨</div>`;
+
+    const ratingHtml = h.rating && h.rating !== '-'
+      ? `<span class="rating-pill">★ ${esc(h.rating)}</span>`
+      : '';
+
+    const reviewHtml = h.review_count
+      ? `<span class="review-count">${esc(h.review_count)}개 리뷰</span>`
+      : '';
+
+    return `
+      <div class="hotel-card">
+        <div class="card-img">${imgHtml}</div>
+        <div class="card-body">
+          <div class="card-name">${esc(h.name)}</div>
+          <div class="card-meta">${ratingHtml}${reviewHtml}</div>
+          <div class="card-price">${esc(h.price)}</div>
+          <div class="card-footer">
+            <a class="btn-deal" href="${esc(h.url)}" target="_blank" rel="noopener">예약 보기</a>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+</script>
+
+</body>
+</html>
